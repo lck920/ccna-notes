@@ -1,0 +1,961 @@
+==============================
+PC TROUBLESHOOTING COMMANDS
+==============================
+ping <ip address> [-t|-n <number>]
+tracert <ip address>
+nslookup <domain name>
+netstat
+arp -a
+
+ipconfig /all
+ipconfig /displaydns
+ipconfig /flushdns
+ipconfig /release
+ipconfig /renew
+
+telnet <ip-address>
+ssh -l <username> <ip-address>
+ssh <username>@<ip-address>
+
+==============================
+BASIC CLI MODES AND COMMANDS
+==============================
+device>                     				# User EXEC mode
+device#                     				# Privileged EXEC mode
+device(config)#             				# Global configuration mode
+
+enable                      				# Enter privileged EXEC mode
+configure terminal          				# Enter global configuration mode
+device(config)# do <cmd>    				# Execute exec command from config mode
+no <command>                				# Remove command
+
+enable password <pwd>       				# Set unencrypted password
+enable secret <pwd>         				# Set encrypted password
+service password-encryption 				# Encrypt all plain-text passwords
+enable algorithm-type scrypt secret <pwd>	# Enable type 9 hashing password
+
+show running-config         				# Show current config
+show startup-config         				# Config used on startup
+write / write memory        				# Save current config
+copy run start              				# Save current config
+
+==============================
+NETWORK TESTING & INTERFACE MGMT
+==============================
+ping                       					# Test reachability
+traceroute									# Traceroute
+show arp                   					# Show ARP table
+show ip interface brief    					# Show interface IP info
+show interfaces            					# Detailed interface info
+show interfaces description					# Interface descriptions
+show interfaces status     					# Port status and VLANs
+interface <int>            					# Enter interface config mode
+interface range <x-y>       				# Enter multiple interfaces
+description <desc>          			  	# Add description to interface
+ip address <ip-address> <subnet-mask>      	# Set IP on interface
+no shutdown                					# Enable interface
+default int <int>           				# Reset interface
+
+==============================
+TYPES OF STATIC ROUTES
+==============================
+-- Directly Attached Static Route --
+ip route <destination/prefix-length> <exit-interface>
+ipv6 route <destination/prefix-length> <exit-interface>
+
+-- Recursive Static Route --
+ip route <destination/prefix-length> <next-hop>
+ipv6 route <destination/prefix-length> <next-hop>
+
+-- Fully Specified Static Route -- 
+ip route <destination/prefix-length> <exit-interface> <next-hop>
+ipv6 route <destination/prefix-length> <exit-interface> <next-hop>
+
+==============================
+SWITCHING COMMANDS
+==============================
+show mac address-table               								# Show MAC address table
+clear mac address-table dynamic      								# Clear MAC address table
+clear mac address-table dynamic interface <int> 					# Clear MAC by interface
+
+interface <int>
+speed [auto | 10 | 100 | 1000]
+duplex [auto | full | half ] 				
+
+==============================
+VLAN & TRUNKING
+==============================
+vlan <id>                            					# Create VLAN
+name <vlan name>                     					# Name VLAN
+
+-- Access Port Configuration --
+interface <int>
+switchport mode access
+switchport access vlan <id>         					
+
+-- Trunk Port Configuration --
+switchport trunk encapsulation dot1q
+switchport mode trunk
+switchport trunk native vlan <id>   					# Set native VLAN
+switchport trunk allowed vlan <id>
+switchport trunk allowed vlan add <id>
+switchport trunk allowed vlan remove <id>
+switchport trunk allowed vlan none
+switchport trunk allowed vlan all
+
+-- Router on a Stick (ROAS) configuration --
+interface <subinterface>
+encapsulation dot1q <vlan-id>
+ip address <ip-address> <netmask>
+
+-- Native VLAN on a router configuration --
+interface <subinterface>
+encapsulation dot1q <vlan-id> native
+
+OR
+
+## Configure the IP address for the native VLAN on the router’s physical interface
+
+-- Inter-VLAN routing via SVI --
+ip routing											# Enable L3 routing on the switch
+int <interface>
+no switchport										# Configure the interface from L2 switchport to a L3 routed port
+ip address <ip-address> <netmask>
+
+interface <vlan>
+ip address <ip-address> <netmask>
+no shutdown
+
+-- Voice VLAN configuration --
+int <interface>
+switchport mode access
+switchport access vlan <vlan-id>					# Configure data vlan
+switchport voice vlan <vlan-id>						# Configure voice vlan
+
+-- DTP --
+switchport mode dynamic desirable						# Will form a trunk if the mode is trunk, desirable and auto
+switchport mode dynamic auto							# Will form a trunk if the mode is trunk, desirable
+switchport nonegotiate              					# Disable DTP
+switchport mode access									# Disable DTP
+
+show interface <int> switchport     					# Show switchport status
+show vlan brief                      					# Show VLANs
+show interfaces trunk									# Show interface on trunk
+
+==============================
+VTP (VLAN TRUNKING PROTOCOL)
+==============================
+vtp mode {server | client | transparent}
+vtp domain <name>
+vtp password <pwd>
+vtp version {1 | 2 | 3}
+
+show vtp status
+
+==============================
+SPANNING TREE PROTOCOL (STP)
+==============================
+-- Portfast/Edge (bypass Listening and Learning state) --
+interface <int>	
+spanning-tree portfast										 		# Enable portfast on interface
+
+spanning-tree portfast default										# Enable portfast on all access ports
+
+-- BPDU Guard (shut down interface when receive superior BPDU from another switch) --
+interface <int>
+spanning-tree bpduguard enable										# Enable BPDU guard on interface
+
+spanning-tree portfast bpduguard {enable | disable}					# Enable BPDU guard on all portfast-enabled ports
+
+-- BPDU Filter (prevent a port from sending BPDU) --
+interface <int>
+spanning-tree bpdufilter {enable | disable}
+
+spanning-tree portfast bpdufilter default 							# Enable BPDU Filter on all portfast-enabled ports
+
+-- Root and Loop Guard --
+interface <int>
+spanning-tree guard root											# Prevents unauthorized switches from becoming the root bridge
+spanning-tree guard loop											# Block the port if it unexpectedly stops receiving BPDUs
+spanning-tree guard none		
+
+-- Change spanning tree mode --
+spanning-tree mode {mst | pvst | rapid-pvst}
+
+-- Primary/secondary root bridge configuration --
+spanning-tree vlan <id> root {primary | secondary}
+
+-- Reenabling err-disabled port --
+interface <int>
+shutdown / no shutdown
+
+-- RSTP Link Type configuration --
+spanning-tree link-type {point-to-point | shared}
+
+interface <int>
+spanning-tree vlan <id> cost <val>
+spanning-tree vlan <id> port-priority <0-224>
+
+show errdisable recovery
+errdisable recovery interval <sec>
+errdisable recovery cause <cause>
+
+show spanning-tree
+show spanning-tree detail
+show spanning-tree summary
+show spanning-tree vlan <vlan-number> 
+
+==============================
+ROUTING (STATIC & DYNAMIC)
+==============================
+-- Static Route --
+show ip route                        			# View routing table
+ip routing                           			# Enable routing on L3 switch
+ip route <ip> <mask> <next-hop>      			# Static route
+ip route <ip> <mask> <exit-int>      			# Static via interface
+ip route 0.0.0.0 0.0.0.0 <next-hop>  			# Default route
+ip route <ip> <mask> <next-hop> <metric> 		# Configure metric on static route
+
+-- RIP --
+router rip
+version 2
+no auto-summary
+network <ip>
+passive-interface <int>							# Configure on interfaces which doesnt have any RIP neighbors
+ip route 0.0.0.0 0.0.0.0 <next-hop>  			# Default route
+default-information originate					# Share default route with RIP neighbors
+
+maximum-paths <1-32>
+distance <1-255>
+
+-- EIGRP --
+router eigrp <asn>
+no auto-summary
+network <ip> <wildcard>
+passive-interface <int>							# Configure on interfaces which doesnt have any EIGRP neighbors
+eigrp router-id <id>
+
+maximum-paths <1-32>
+distance <val>
+variance <val>
+
+-- OSPF --
+router ospf <pid>
+network <ip> <wildcard> area <id>
+passive-interface <int>							# Configure on interfaces which doesnt have any EIGRP neighbors
+passive-interface default						# Configure all interfaces as OSPF passive interfaces
+ip route 0.0.0.0 0.0.0.0 <next-hop>  			# Default route
+default-information originate					# Share default route with RIP neighbors
+router-id <id>
+
+maximum-paths <1-32>
+
+auto-cost reference-bandwidth <megabits-per-second> 		# Change reference bandwidth
+
+interface <int>
+ip ospf <pid> area <area>									# Activate OSPF directly on the interface
+ip ospf cost <val>											# Manually configure OSPF cost of an interface
+ip ospf priority <val>
+ip ospf hello-interval <sec>
+ip ospf dead-interval <sec>
+ip ospf network <type>
+ip ospf authentication
+ip ospf authentication-key <pwd>
+
+clear ip ospf process
+show ip ospf database
+show ip ospf interface brief
+show ip ospf interface <int>
+show ip ospf neighbours
+show ip protocols
+
+-- Serial Connection --
+interface <int>
+clock rate <bits-per-second>								# Configure clock rate (DCE only)
+encapsulation ppp											# Configure PPP encapsulation (must match on both side)
+
+show controllers <interface>								# Identify which side is DCE / DTE
+
+==============================
+ETHERCHANNEL
+==============================
+== L2 Etherchannel Configuration ==
+port-channel load-balance <method>							# Configure load balancing method
+
+-- PAGP Configuration -- 
+interface range <range>									
+channel-group <id> mode {auto | desirable}
+
+# auto + auto = no Etherchannel
+# desirable + auto = Etherchannel
+# desirable + desirable = Etherchannel
+
+-- LACP Configuration -- 
+interface range <range>
+channel-group <id> mode {active | passive} 
+
+# passive + passive = no Etherchannel
+# active + passive = Etherchannel
+# active + active = Etherchannel
+
+-- Static Etherchannel Configuration -- 
+interface range <range>
+channel-group <id> mode on
+
+# ON only works with ON
+
+-- Manual Etherchannel Configuration --
+interface range <range>
+channel-protocol {lacp | pagp}
+
+## After configuring the etherchannel mode, configure the port interface
+int <port-channel>
+switchport trunk encapsulation dot1q
+switchport mode trunk
+
+== L3 Etherchannel Configuration ==
+interface range <range>
+no switchport 																# Enable L3 routing 
+channel-group <id> mode {desirable | auto | active | passive | on}
+
+int <port-channel>
+ip address <ip-address> <netmask>
+
+show etherchannel summary
+show etherchannel port-channel
+show etherchannel load-balancing
+
+==============================
+HSRP
+==============================
+interface <int>
+standby version 2
+standby <group> ip <ip>										# Configure virtual IP
+standby <group> priority <value>							
+standby <group> preempt										# Determines the active router
+
+show standby
+show standby brief
+
+==============================
+IPV6 CONFIGURATION
+==============================
+ipv6 unicast-routing																	# Enable IPV6 Routing
+
+interface <int>
+ipv6 address <addr/prefix>									
+ipv6 address <network-prefix/prefix> eui-64
+ipv6 address <addr/prefix> anycast
+ipv6 enable
+ipv6 address autoconfig																	# Configure SLAAC
+no shutdown
+
+ipv6 route <destination/prefix-length> {next-hop | exit-interface [next-hop]} [ad]
+ipv6 route ::/0 <next-hop/interface>													# Default route
+
+show ipv6 interface brief
+show ipv6 neighbor
+show ipv6 route
+
+==============================
+ACCESS CONTROL LISTS (ACL)
+==============================
+## Standard ACL (Apply close to destination)
+## Extended ACL (Apply close to source)
+-- Standard Numbered ACL --
+access-list <num> permit|deny <ip> <wildcard-mask>
+access-list <num> remark <desc>
+
+-- Standard Named ACL --
+ip access-list standard <name>
+<seq> permit|deny <ip-address> <wildcard-mask>
+
+-- Extended Numbered ACL --
+access-list <num> permit|deny <protocol> <src> <dst>
+
+-- Extended ACL --
+ip access-list extended <name>
+<seq> permit|deny <protocol> <src> eq <port> <dst> eq <port>
+
+interface <int>
+ip access-group <num> in/out
+
+ip access-list resequence <name> <start> <increment>
+show access-lists
+show ip access-lists
+show run | inc access-lists
+
+==============================
+CDP & LLDP
+==============================
+-- CDP --
+cdp run / no cdp run
+cdp timer <sec>
+cdp holdtime <sec>
+cdp advertise-v2 / no cdp advertise-v2
+
+interface <int>
+cdp enable / no cdp enable
+
+show cdp neighbors [detail]
+show cdp interface
+show cdp traffic
+show cdp entry <name>
+
+-- LLDP --
+lldp run
+lldp timer <sec>
+lldp holdtime <sec>
+lldp reinit <sec>
+
+interface <int>
+lldp transmit
+lldp receive
+
+show lldp neighbors [detail]
+show lldp interface
+show lldp traffic
+show lldp entry <name>
+
+==============================
+TIME & CLOCK MANAGEMENT
+==============================
+-- Show Time & Calendar --
+show clock                             # Show system clock time
+show clock detail                      # Show system clock with more detail
+show calendar                          # Show hardware clock (calendar)
+
+-- Configure System & Hardware Clock -- 
+clock set HH:MM:SS <day> <month> <year>             	  # Set system clock
+clock timezone <timezone_name> <utc_offset>               # Set timezone (e.g., PST -8)
+clock summer-time <timezone_name> recurring <start> <end> # Configure Daylight Saving Time
+clock update-calendar                               	  # Sync calendar (hardware clock) to system clock
+clock read-calendar                                 	  # Sync system clock to calendar
+
+-- NTP Configuration --
+ntp server <IP> [prefer]                            # Configure NTP server
+ntp source <interface>                              # Set source interface for NTP
+ntp master [stratum]                                # Act as NTP master clock
+ntp update-calendar                                 # Sync hardware clock with NTP
+ntp peer <IP>                                       # Symmetric active mode with peer
+
+-- NTP Authentication --
+ntp authenticate                                    	  # Enable NTP authentication
+ntp authentication-key <key-number> md5 <key>             # Define NTP key
+ntp trusted-key <key-number>                              # Specify trusted key
+ntp server <IP> key <key-number>                          # Assign key for NTP server
+
+# NTP Monitoring
+show ntp associations                               # Show NTP peers
+show ntp status                                     # Show NTP status
+
+==============================
+DNS
+==============================
+ip dns server							# Enabling DNS Server
+ip host <hostname> <ip address>			# Configure a list of hostname for address mapping
+ip name-server <ip address>				# Configure a DNS Server to perform DNS queries 
+ip domain lookup						# Enable to perform DNS queries
+ip domain name <domain-name>
+
+show hosts
+
+==============================
+DHCP
+==============================
+-- DHCP Server --
+## IPV4
+ip dhcp excluded-address <lowest-address> <highest-address>		# Exclude a range of address that wont be given to DHCP clients
+ip dhcp pool <pool-name>										# Create DHCP pool
+network <ip-address> {/prefix-length | subnet-mask}				# Specify the subnet of address to be assigned to clients
+dns-server <ip-address>											# Configure DNS Server for DHCP Clients
+domain-name <domain-name>										# Specify domain name of the network
+default-router <ip-address>										# Specify default gateway
+lease {days hours minutes | infinite}							# Specify lease time
+
+## IPV6
+ipv6 unicast-routing
+ipv6 dhcp pool NAME
+address prefix <ipv6-address> {/prefix}
+domain-name <domain-name>	
+dns-server <ip-address>	
+
+-- Assigning IPV6 DHCP Pool to an interface --
+# Stateless (SLAAC + DHCP info only)
+int <interface>	
+ipv6 address <link-local-address> link-local
+ipv6 address <ipv6-address> {/prefix}
+ipv6 nd other-config-flag
+ipv6 dhcp server <pool-name>
+
+# Stateful (Full DHCP)
+int <interface>	
+ipv6 address <link-local-address> link-local
+ipv6 address <ipv6-address> {/prefix}
+ipv6 nd managed-config-flag
+ipv6 dhcp server <pool-name>
+
+show ipv6 dhcp binding
+show ipv6 dhcp pool
+
+-- DHCP Relay Agent --
+interface <int>													# Configure the interface connected to the subnet of client devices
+ip helper-address <ip-address>									# Configure the IP address of the DHCP Server as the helper address
+
+-- DHCP Client --
+interface <int>								
+ip address dhcp													# Tells the router to use DHCP to learn its IP address for the specific interface
+
+show ip dhcp binding
+clear ip dhcp binding *
+show ip dhcp pool
+
+-- DHCP Snooping --
+ip dhcp snooping												# Enable DCHP Snooping
+ip dhcp snooping vlan <vlan-number>
+no ip dhcp snooping information option							# Disable option 82
+
+int <interface>
+ip dhcp snooping trust											# Configure trusted port
+ip dhcp snooping limit rate <packets-per-second>				# Configure rate limiting (Useful to protect against DHCP exhaustion attacks)
+
+errdisable recovery cause dhcp-rate-limit						# Reenabling an interface (errdisable recovery) 
+
+show ip dhcp snooping binding
+
+==============================
+SNMP
+==============================
+-- SNMP Agent --
+snmp-server contact <contact>
+snmp-server location <location>
+
+snmp-server community <string> ro 								# SNMP community strings (password) read only
+snmp-server community <string> rw 								# SNMP community strings (password) read/write
+
+snmp-server host <nms ip> version <snmp version> <string>		# Specify NMS, version and community
+
+snmp-server enable traps										# Enable traps 
+
+==============================
+CONSOLE PORT SECURITY
+==============================
+-- Login --
+line console 0
+password <password>												# Configure the console line password
+login															# Tells the user to enter the configured password to access the CLI via the console port
+end
+
+-- Login Local --
+username <username> secret <password>
+line console 0
+login local														# Tells the user to login using one of the configured username on the device
+end	
+
+-- L2 Switch - Management IP --
+interface <vlan>												# Configure the IP Address on the SVI in the same way as on a multilayer switch
+ip address <ip-address> <subnet-mask>
+no shutdown								
+
+ip default-gateway <default-gateway>							# Configure the switch's default gateway
+
+-- Telnet Configuration --
+enable secret <password>
+username <username> secret <password>
+access-list 1 permit host <ip-address>
+line vty 0 15
+login local
+exec-timeout <minutes> <seconds>
+transport input telnet
+access-class 1 in
+
+-- SSH Configuration --
+hostname <hostname>
+ip domain name <domain-name>
+crypto key generate rsa modulus <length>
+enable secret <password>
+username <username> secret <password>
+access-list 1 permit host <ip-address> <wildcard-mask>
+
+ip ssh version 2
+line vty 0 15
+login local
+exec-timeout <minutes> <seconds>
+transport input ssh
+access-class 1 in
+
+show version
+show ip ssh
+
+==============================
+FTP & TFTP
+==============================
+show file systems
+- disk: Storage devices such as flash memories
+- opaque: Used for internal functions
+- nvram: Internal NVRAM, startup config are stored here
+- network: Represents external file systems like FTP/TFTP servers
+
+-- Upgrade IOS Firmware (TFTP) --
+## Copying the new Cisco IOS using TFTP
+show flash
+copy tftp: flash: 												# copy <source> <destination>
+## Enter TFTP server IP
+## Enter file name on the server
+## Enter the name you want to save it as on flash (hit enter to accept the default)
+
+## Booting the new IOS image
+conf t
+do show flash				
+boot system <filepath>									
+exit
+write memory
+reload
+
+## Deleting the old IOS image
+delete <filepath>
+
+-- Copying IOS Firmware (FTP) --
+## Copying the new Cisco IOS using FTP
+conf t
+ip ftp username <username>
+ip ftp password <password> 										# Configure FTP username and password that the device will use when connecting to an FTP server
+exit 
+copy ftp: flash:												# copy <source> <destination>
+## Enter FTP server IP
+## Enter file name on the server
+## Enter the name you want to save it as on flash (hit enter to accept the default)
+
+## Booting the new IOS image
+conf t
+do show flash				
+boot system <filepath>									
+exit
+write memory
+reload
+
+## Deleting the old IOS image
+delete <filepath>
+
+show version
+show flash
+
+==============================
+NAT
+==============================
+interface <int>
+ip nat inside
+ip nat outside
+
+-- Static NAT --
+ip nat inside source static <inside-local-ip> <inside-global-ip>
+
+-- Dynamic NAT --
+access-list 1 permit <ip-address> <wildcard-mask>								# Define the traffic that should be translated *Traffic permitted by this ACL will be translated
+ip nat pool <pool-name> <start-ip> <end-ip> prefix-length <prefix-length>		# Define the pool of inside global IP addresses
+ip nat pool <pool-name> <start-ip> <end-ip> netmask <subnet-mask>
+ip nat inside source list <access-list> pool <pool-name>						# Configure Dynamic NAT by mapping the ACL to the pool
+
+-- PAT --
+access-list 1 permit <ip-address> <wildcard-mask>								# Define the traffic that should be translated *Traffic permitted by this ACL will be translated
+ip nat pool <pool-name> <start-ip> <end-ip> prefix-length <prefix-length>		# Define the pool of inside global IP addresses
+ip nat inside source list <access-list> pool <pool-name> overload				# Configure PAT by mapping the ACL to the pool and using the overload keyword at the end
+
+-- PAT (Interface) -- 
+access-list 1 permit <ip-address> <wildcard-mask>								# Define the traffic that should be translated *Traffic permitted by this ACL will be translated
+ip nat inside source list <access-list> interface <interface> overload			# Configure PAT by mapping the ACL to the pool and using the overload keyword at the end	
+
+show ip nat translations
+show ip nat statistics
+clear ip nat translation *
+
+==============================
+SYSLOG
+==============================
+-- Configure logging to the console line (via console port) --
+logging console <severity>								
+
+-- Configure logging to the vty lines (via Telnet/SSH) --
+logging monitor <severity>	
+
+-- Configure logging to the buffer (RAM) --
+logging buffered [size] <severity>							
+
+-- Configure logging to an external server --
+logging <server-ip>					
+logging host <server-ip>
+logging trap <severity>
+
+service timestamps log [datetime | uptime]
+service sequence-numbers
+
+terminal monitor
+logging synchronous
+show logging
+
+==============================
+QOS
+==============================
+-- POE --
+interface <int>
+power inline police												# Disable the port and syslog message if a PD draws too much power
+power inline police action err-disable							# Same as command above
+
+interface <int>
+power inline police action log									# Restart the interface and send a syslog message
+
+-- Class Map -- 
+class-map <class-map>
+match protocol <protocol>
+
+-- Policy Map --
+policy-map <policy-map>
+class <class-map> 
+set ip dscp <value>
+priority percent <value> 										# Priority queue percentage
+bandwidth percent <value>										# Bandwidth percentage
+
+interface <int>
+service-policy [output | input] <policy-map>
+
+shower power inline police <int>
+
+==============================
+PORT SECURITY
+==============================
+-- Shutdown Violation Mode (Default) --
+int <interface>
+switchport mode [access | trunk] 									# Port must be statically configured as access or trunk
+switchport port-security											# Can only be enabled on access ports or trunk ports
+
+-- Restrict Violation Mode --
+int <interface>
+switchport port-security											# Enable port security
+switchport port-security mac-address <mac-address>					# Authorize a MAC Address
+switchport port-security violation restrict							# Configure violation mode
+
+-- Protect Violation Mode --
+int <interface>
+switchport port-security											# Enable port security
+switchport port-security mac-address <mac-address>					# Authorize a MAC Address
+switchport port-security violation protect							# Configure violation mode
+
+-- Enabling Sticky Secure MAC Address (MAC will never age out) --
+int <interface>
+switchport port-security											# Enable port security
+switchport port-security mac-address sticky							# Enable Sticky Secure MAC Address
+
+-- Reenabling an interface (errdisable recovery) --
+errdisable recovery cause psecure-violation
+errdisable recovery interval <seconds>								# Configure error disable recovery time
+
+switchport port-security aging time <minutes>                    	# Set aging time
+switchport port-security aging type [absolute | inactivity]     	# Define aging method
+switchport port-security aging static                           	# Apply to statically defined MACs
+switchport port-security maximum <number>							# Limit number of secure MACs
+
+show port-security
+show port-security interface <interface>
+show errdisable recovery
+show mac-address table secure
+
+==============================
+DYNAMIC ARP INSPECTION
+==============================	
+ip arp inspection vlan <vlan-number>								# Enable DAI
+int <interface>				
+ip arp inspection trust												# Configure trusted ports
+
+-- DAI Rate Limiting (Disabled by default on trusted ports) --
+int <interface>
+ip arp inspection limit rate <packets> [burst interval <seconds>]
+
+ip arp inspection validate (src-mac | dst-mac | ip)					# DAI optional checks
+
+-- DAI ACL Configuration --
+arp access-list <name>
+permit ip host <ip-address> mac host <mac-address>
+ip arp inspection filter <arp-acl-name> vlan <vlan-number>
+
+errdisable recovery cause arp-inspection							# Reenabling an interface (errdisable recovery) 
+
+show ip arp inspection 
+show ip arp inspection interfaces
+show run | inc validate
+show ip dhcp snooping binding
+
+==============================
+GRE TUNNELS
+==============================	
+## Step 1 - Create interface tunnel on R1 and R2
+Assume: 
+R1’s tunnel network = 10.1.1.1/24
+R2’s tunnel network = 10.1.1.2/24
+
+interface Tunnel0
+tunnel source {ip-address | interface}              ! Public IP or outgoing interface (e.g. Gig0/0)
+tunnel destination <R2-public-IP>                   ! R2's public IP address
+ip address <10.1.1.1> <255.255.255.0>               ! Tunnel IP - must match R2's tunnel subnet
+
+interface Tunnel0
+tunnel source {ip-address | interface}              ! Public IP or outgoing interface (e.g. Gig0/0)
+tunnel destination <R1-public-IP>                   ! R1's public IP address
+ip address <10.1.1.2> <255.255.255.0>               ! Tunnel IP - must match R1's tunnel subnet
+
+
+## Step 2 - Configure static route on R1 and R2
+Assume: 
+R1’s internal network = 192.168.1.0/24
+R2’s internal network = 192.168.2.0/24
+
+-- R1 --
+ip route 192.168.2.0 255.255.255.0 10.1.1.2     	! Send traffic for R2's LAN via the tunnel network
+
+-- R2 --
+ip route 192.168.1.0 255.255.255.0 10.1.1.1     	! Send traffic for R1's LAN via the tunnel network
+
+==============================
+VRF
+==============================	
+ip vrf <vrf-name>									# Create VRFs
+
+int <interface>
+ip vrf forwarding <vrf-name>						# Assign interface to VRFs
+
+ping vrf <vrf-name> <destination-ip>
+show ip vrf
+show ip route vrf <vrf-name>
+
+Assume from Service Provider R1 POV: 
+G0/0, Customer 1 R1 subnet = 192.168.1.0/30
+G0/1, Customer 1 R2 subnet = 192.168.11.0/30
+G0/2, Customer 2 R1 subnet = 192.168.1.0/30
+G0/3, Customer 2 R2 subnet = 192.168.12.0/30
+
+ip vrf CUSTOMER1
+ip vrf CUSTOMER2
+
+-- SPR1 --
+int g0/0
+ip vrf forwarding CUSTOMER1
+ip address 192.168.1.1 255.255.255.252
+
+int g0/1
+ip vrf forwarding CUSTOMER1
+ip address 192.168.11.1 255.255.255.252
+
+int g0/2
+ip vrf forwarding CUSTOMER2
+ip address 192.168.1.1 255.255.255.252
+
+int g0/3
+ip vrf forwarding CUSTOMER2
+ip address 192.168.12.1 255.255.255.252
+
+==============
+Catalyst 
+==============
+term len 0
+show clock
+show inventory
+show version
+show module
+show env all
+show interfaces
+show int desc
+show int status
+show ip int brief
+show vlan
+show cdp neigh
+show cdp neigh detail
+show license all
+show license detail
+show license feature
+show license file
+show license status
+show mac address-table
+show mac-address-table
+show switch
+show processes memory sorted
+show processes cpu sorted
+show processes memory
+show processes cpu
+show run
+show system resources
+show system resources | ex Load | ex Processes
+show interface | inc Ethernet|CRC
+show interface counters errors
+show logging
+show run snmp
+show snmp
+show run | i snmp
+
+==============
+Catalyst 9300
+==============
+term len 0
+show clock
+show inventory
+show version
+show environment all
+show environment
+show environment fan
+show environment power
+show environment temperature
+show environment stack
+show environment xps
+show interfaces
+show int desc
+show int status
+show ip int brief
+show vlan
+show cdp neigh
+show cdp neigh detail
+show lldp neigh
+show lldp neigh detail
+show switch
+show processes memory sorted
+show processes cpu sorted
+show processes memory
+show processes cpu
+show run
+show switch
+show mac address-table
+show mac-address-table
+show system resources
+show system resources | ex Load | ex Processes
+show interface | inc Ethernet|CRC
+show interface counters errors
+show logging
+show standby
+show stack
+show flash:
+show flash: all
+show run snmp
+show snmp
+show run | i snmp
+
+==============
+WLC
+==============
+show sysinfo
+show system
+show redundancy summary
+show redundancy details
+show cpu
+show certificate all
+show time
+show inventory
+show redundancy peer-system statistics
+show run snmp
+show snmp
+show run | i snmp
+
+==============
+Additional
+==============
+show system resources
+show system resources | ex Load | ex Processes
+show interface | inc Ethernet|CRC
+show interface counters errors
+show logging
